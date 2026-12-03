@@ -1,5 +1,7 @@
 import csv
 import json
+import pandas as pd
+from matplotlib.figure import Figure
 
 def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
     total_registros = 0
@@ -54,3 +56,58 @@ def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
         
     except FileNotFoundError:
         print(f"\nError: No se encontró el archivo '{ruta_archivo}'.")
+        
+        
+def cargar_datos_pandas(ruta_archivo):
+    """Carga el dataset completo usando Pandas."""
+    return pd.read_csv(ruta_archivo)
+
+
+def grafico_estado_por_vivienda(ruta_archivo):
+    """
+    Gráfico 1 (Barras): Compara el estado académico al final del semestre
+    según el tipo de vivienda. Devuelve un objeto Figure para PyQt5.
+    """
+    fig = Figure(figsize=(6, 4), dpi=100)
+    ax = fig.add_subplot(111)
+
+    try:
+        df = cargar_datos_pandas(ruta_archivo)
+        tabla = pd.crosstab(df['Housing_Status'], df['End_of_Semester_Status'])
+        tabla.plot(kind='bar', ax=ax, rot=0)
+
+        ax.set_title("Estado Académico según Tipo de Vivienda")
+        ax.set_xlabel("Tipo de Vivienda (Housing Status)")
+        ax.set_ylabel("Cantidad de Estudiantes")
+        ax.legend(title="Estado Final")
+        ax.grid(axis='y', linestyle='--', alpha=0.5)
+    except Exception as e:
+        ax.text(0.5, 0.5, f"Error al generar gráfico:\n{e}", ha='center', va='center')
+
+    fig.tight_layout()
+    return fig
+
+
+def grafico_asistencia_gpa(ruta_archivo):
+    """
+    Gráfico 2 (Dispersión): Muestra la relación entre el porcentaje de
+    asistencia y el promedio semestral (Sem_GPA). Devuelve un objeto Figure.
+    """
+    fig = Figure(figsize=(6, 4), dpi=100)
+    ax = fig.add_subplot(111)
+
+    try:
+        df = cargar_datos_pandas(ruta_archivo).dropna(subset=['Attendance', 'Sem_GPA'])
+        ax.scatter(df['Attendance'], df['Sem_GPA'], alpha=0.6, color='#1f77b4', edgecolors='none')
+
+        ax.set_title("Relación entre Asistencia y Promedio Semestral")
+        ax.set_xlabel("Asistencia (%)")
+        ax.set_ylabel("Promedio Semestral (Sem_GPA)")
+        ax.grid(True, linestyle='--', alpha=0.5)
+    except Exception as e:
+        ax.text(0.5, 0.5, f"Error al generar gráfico:\n{e}", ha='center', va='center')
+
+    fig.tight_layout()
+    return fig
+
+
