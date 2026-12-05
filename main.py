@@ -1,13 +1,12 @@
 # ==========================================
-# PROYECTO DATALAB - ENTREGA 2
+# PROYECTO DATALAB - ENTREGA FINAL (MAIN)
 # ==========================================
 import Guardar_buscar
 import archivos
 from Guardar_buscar import cargar_dataset
 from archivos import registrar_historial, mostrar_historial
+from interfaz import lanzar_ventana
 
-# Corrección sin editar Guardar_buscar.py: ese módulo usa ARCHIVO_INDICE pero
-# no la define. Si ya la tienes definida allá, esta línea no cambia nada.
 if not hasattr(Guardar_buscar, "ARCHIVO_INDICE"):
     Guardar_buscar.ARCHIVO_INDICE = "indice_resultados.txt"
 
@@ -19,10 +18,10 @@ def generar_resumen(ruta_csv):
     if not encabezado:
         return None
 
-    resumen = {"total": len(filas)}                        # diccionario
+    resumen = {"total": len(filas)}
 
     for i in range(len(encabezado)):
-        valores = []                                       # lista
+        valores = []
         for fila in filas:
             if i < len(fila) and fila[i].strip() != "":
                 valores.append(fila[i].strip())
@@ -34,9 +33,9 @@ def generar_resumen(ruta_csv):
             resumen[encabezado[i] + "_max"] = max(numeros)
             resumen[encabezado[i] + "_min"] = min(numeros)
         except ValueError:
-            resumen[encabezado[i]] = len(set(valores))     # conjunto: valores únicos
+            resumen[encabezado[i]] = len(set(valores))
 
-    archivos.guardar_json("resumen", resumen)  # la de archivos.py: (nombre, datos)
+    archivos.guardar_json("resumen", resumen)
     return resumen
 
 
@@ -45,7 +44,6 @@ def cargar_y_buscar(ruta_archivo, termino_busqueda):
     encontradas = []
     termino_busqueda = termino_busqueda.lower().strip()
 
-    # Cambio: ahora se carga con csv.reader (vía cargar_dataset)
     cabecera, filas = cargar_dataset(ruta_archivo)
     if not cabecera:
         return cabecera, encontradas
@@ -121,7 +119,6 @@ def calcular_estadisticas(ruta_archivo, indice_columna):
     suma = 0
     cantidad = 0
 
-    # Cambio: se usa cargar_dataset en vez de abrir el archivo a mano
     encabezado, filas = cargar_dataset(ruta_archivo)
 
     for partes in filas:
@@ -129,7 +126,7 @@ def calcular_estadisticas(ruta_archivo, indice_columna):
             continue
         texto = partes[indice_columna]
         if not es_numero(texto):
-            continue  # saltar celdas vacías o con texto
+            continue
 
         valor = float(texto)
         if maximo is None or valor > maximo:
@@ -158,8 +155,7 @@ def leer_archivo(ruta_archivo):
 
 
 def contar_categorias(filas, indice):
-    """Devuelve un diccionario con la cantidad de registros por categoría.
-    Ejemplo: {"Enrolled": 42, "Dropped_Out": 8}"""
+    """Devuelve un diccionario con la cantidad de registros por categoría."""
     conteo = {}
     for fila in filas:
         valor = fila[indice].strip() if indice < len(fila) else ""
@@ -196,7 +192,6 @@ def funcionalidad_agrupar(ruta_archivo):
     lista = ordenar_de_mayor_a_menor(conteo)
     total = len(filas)
 
-    # Cambio: ahora esta consulta también queda en el historial
     registrar_historial(f"agrupar por {encabezado[indice]}", len(lista))
 
     print("\nRegistros por", encabezado[indice], "(de mayor a menor):")
@@ -215,64 +210,11 @@ def funcionalidad_opcional(ruta_archivo):
     funcionalidad_agrupar(ruta_archivo)
 
 
-# --- EL MENÚ INTERACTIVO ---
-
-def mostrar_menu():
-    print("=" * 50)
-    print("  PERSEUS DATA: PLATAFORMA DE PREDICCIÓN DE DESERCIÓN")
-    print("=" * 50)
-    print("1. Buscar un término específico")
-    print("2. Ver estadísticas básicas (Máx, Mín, Promedio)")
-    print("3. Agrupar por Categoría")
-    print("4. Recuperar resultados guardados")
-    print("5. Ver Historial de Consultas")
-    print("6. Salir")
-    opcion = input("Elige una opción (1-6): ")
-    return opcion
-
+# --- ARRANQUE DE LA INTERFAZ GRÁFICA ---
 
 def main():
-    archivo_actual = "estudiantes_50.csv"
-    print(f"Iniciando sistema con el archivo: {archivo_actual}...")
-
-    # Cambio: al iniciar se genera resultados/resumen.json (funcionalidad opcional)
-    if generar_resumen(archivo_actual) is not None:
-        print("Resumen del dataset guardado en resultados/resumen.json")
-
-    while True:
-        opcion = mostrar_menu()
-
-        if opcion == '1':
-            print("\nTip: Intenta buscar términos como 'Enrolled'...")
-            termino = input("Ingresa el término a buscar: ")
-            cabecera, encontradas = cargar_y_buscar(archivo_actual, termino)
-            registrar_historial(termino, len(encontradas))
-            Guardar_buscar.ofrecer_guardar(cabecera, encontradas)
-        elif opcion == '2':
-            encabezados = obtener_encabezados(archivo_actual)
-            indice = pedir_columna(encabezados)
-            if indice != -1:
-                resultado = calcular_estadisticas(archivo_actual, indice)
-                if resultado is not None:
-                    # Cambio: también se registra en el historial
-                    registrar_historial(f"estadísticas de {encabezados[indice]}", 1)
-                    Guardar_buscar.ofrecer_guardar(
-                        ["Columna", "Maximo", "Minimo", "Promedio"],
-                        [[encabezados[indice], resultado[0], resultado[1], resultado[2]]])
-        elif opcion == '3':
-            print("Ejecutando funcionalidad opcional...")
-            funcionalidad_opcional(archivo_actual)
-        elif opcion == '4':
-            Guardar_buscar.menu_recuperar()
-        elif opcion == '5':
-            mostrar_historial()
-        elif opcion == '6':
-            print("Saliendo del explorador. ¡Hasta pronto!")
-            break
-        else:
-            print("Opción no válida. Ingresa un número del 1 al 6.")
+    lanzar_ventana()
 
 
-# Cambio: sin esto el programa nunca arrancaba
 if __name__ == "__main__":
     main()
