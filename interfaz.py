@@ -209,9 +209,18 @@ class VentanaPrincipal(QMainWindow):
     def _clic_ver_resumen(self):
         analisis.generar_resumen_json(RUTA_DATASET)   # lo regenera para que esté actualizado
         self.area_resultados.setPlainText(archivos.leer_resumen())
+        
     def _clic_cargar_graficos(self):
         if callable(self.on_cargar_graficos):
             self.on_cargar_graficos()
+            return
+        # Limpia los gráficos anteriores para no duplicarlos
+        while self.contenedor_graficos.count():
+            item = self.contenedor_graficos.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self.incrustar_grafico(FigureCanvasQTAgg(analisis.grafico_estado_por_vivienda(RUTA_DATASET)))
+        self.incrustar_grafico(FigureCanvasQTAgg(analisis.grafico_asistencia_gpa(RUTA_DATASET)))
 
 
 def lanzar_ventana(**callbacks):
