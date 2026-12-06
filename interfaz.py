@@ -120,6 +120,8 @@ class VentanaPrincipal(QMainWindow):
         # Área visual para mostrar salidas o resultados
         self.area_resultados = QTextEdit()
         self.area_resultados.setReadOnly(True)
+        self.area_resultados.setLineWrapMode(QTextEdit.NoWrap)
+        self.area_resultados.setStyleSheet("font-family: Consolas, monospace;")
         self.area_resultados.setPlaceholderText("Aquí se mostrarán los resultados de las consultas...")
         layout.addWidget(self.area_resultados)
 
@@ -210,6 +212,13 @@ class VentanaPrincipal(QMainWindow):
         analisis.generar_resumen_json(RUTA_DATASET)   # lo regenera para que esté actualizado
         self.area_resultados.setPlainText(archivos.leer_resumen())
         
+    def _clic_abrir_resultado(self):
+        ruta, _ = QFileDialog.getOpenFileName(
+            self, "Abrir archivo de resultados guardado", "", "Archivos CSV (*.csv)")
+        if not ruta:
+            return
+        self.area_resultados.setPlainText(archivos.leer_csv_como_texto(ruta))
+    
     def _clic_cargar_graficos(self):
         if callable(self.on_cargar_graficos):
             self.on_cargar_graficos()
