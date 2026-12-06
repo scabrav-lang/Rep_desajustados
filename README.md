@@ -1,7 +1,7 @@
-# Perseus Data: Plataforma de Predicción de Deserción Universitaria
+# Perseus Data: Plataforma de Predicción de Deserción Universitaria (DataLab Hub)
 
 ## Descripción del Proyecto
-Este proyecto analiza factores socioeconómicos y académicos que inciden en el rendimiento escolar y la tasa de retención estudiantil universitaria. En esta **Segunda Entrega ("Analizador")**, el sistema evoluciona hacia una arquitectura modular en Python con persistencia de datos (CSV y JSON), auditoría automática de consultas y estructuras de datos nativas (listas, diccionarios y conjuntos), sin depender de librerías externas como Pandas.
+Este proyecto analiza factores socioeconómicos y académicos que inciden en el rendimiento escolar y la tasa de retención estudiantil universitaria. En esta **Entrega Final (DataLab Hub)**, el sistema evoluciona hacia una aplicación de escritorio con interfaz gráfica en **PyQt5**, análisis de datos con **Pandas** y visualización estadística incrustada con **Matplotlib**, manteniendo la separación estricta entre la capa visual y la lógica de negocio.
 
 ## Integrantes
 - Danna Villamizar
@@ -18,24 +18,15 @@ Este proyecto analiza factores socioeconómicos y académicos que inciden en el 
 ## Estructura Modular del Repositorio
 El código se encuentra dividido en módulos especializados según su responsabilidad:
 
-- `main.py`: Orquestador principal. Contiene el menú interactivo en consola, la lógica de búsqueda, cálculo de estadísticas descriptivas, agrupación por categorías y la generación inicial del resumen del dataset.
-- `archivos.py`: Módulo encargado de la persistencia de auditoría y resumen. Gestiona el registro automático del historial con marcas de tiempo (`historial.csv`) y el almacenamiento del resumen estadístico (`resultados/resumen.json`).
-- `Guardar_buscar.py`: Módulo de lectura de datasets (`csv.reader`) y persistencia de consultas bajo demanda. Permite exportar resultados en formatos `.csv` o `.json`, indexarlos en `indice_resultados.txt` y recuperarlos posteriormente desde el menú.
-- `analisis.py`: Módulo auxiliar de análisis de datos sobre diccionarios (`csv.DictReader`) para extracción de categorías únicas mediante conjuntos (`set`).
-- `estudiantes_completos.csv`: Dataset principal de análisis (más de 200 registros) cargado por defecto al iniciar el sistema.
+- `main.py`: Punto de entrada único de la aplicación. Inicia la ventana gráfica del Hub.
+- `interfaz.py`: Capa de presentación en PyQt5. Contiene las pestañas de Consultas y Gráficos, los controles de usuario y la conexión directa con los módulos de análisis y archivos.
+- `analisis.py`: Módulo de procesamiento de datos con Pandas, consultas estadísticas y generación de visualizaciones (`Figure` de Matplotlib) y resumen inicial (`resumen.json`).
+- `archivos.py`: Módulo encargado de la persistencia de auditoría (`historial.csv`), exportación de resultados a CSV y lectura de archivos guardados.
+- `Guardar_buscar.py`: Módulo heredado de utilidades de lectura/escritura CSV y JSON.
+- `estudiante_50.csv` / `estudiantes_completo.csv`: Datasets con registros socioeconómicos y académicos de los estudiantes.
 
-### Archivos generados automáticamente durante la ejecución:
-- `resultados/resumen.json`: Resumen general del dataset generado al arrancar el programa (total de registros, valores máximos/mínimos y conteo de categorías únicas).
-- `historial.csv`: Registro silencioso y cronológico de todas las búsquedas y consultas realizadas en el sistema.
-- `indice_resultados.txt` y archivos `.csv`/`.json`: Resultados específicos exportados por el usuario.
-
-## Requisitos Técnicos
-- **Python 3.x**
-- **Librerías nativas utilizadas:** `csv`, `json`, `datetime`, `os` *(No requiere instalación de paquetes externos)*.
-
-## Instrucciones de Ejecución
-1. Asegúrate de tener instalado **Python 3.x**.
-2. Clona o descarga este repositorio en tu equipo:
+## Requisitos e Instalación
+1. Asegúrate de tener instalado **Python 3.8 o superior**.
+2. Instala las dependencias externas necesarias ejecutando en la terminal:
    ```bash
-   git clone <URL_DEL_REPOSITORIO>
-   cd <NOMBRE_DE_LA_CARPETA>
+   pip install PyQt5 pandas matplotlib
