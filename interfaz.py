@@ -1,21 +1,13 @@
 import sys
 from PyQt5.QtWidgets import (
-    QApplication,
-    QComboBox,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMainWindow,
-    QPushButton,
-    QTabWidget,
-    QTextEdit,
-    QVBoxLayout,
-    QWidget,
+    QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
+    QMainWindow, QMessageBox, QPushButton, QTabWidget, QTextEdit,
+    QVBoxLayout, QWidget,
 )
 import analisis
 import archivos
 
-RUTA_DATASET = "estudiante_50.csv"  # Cambiar a "estudiantes_completo.csv" cuando se suba el final
+RUTA_DATASET = "estudiantes_50.csv"  # Cambiar a "estudiantes_completo.csv" cuando se suba el final
 
 
 class VentanaPrincipal(QMainWindow):
@@ -157,13 +149,12 @@ class VentanaPrincipal(QMainWindow):
         """Agrega un widget/canvas de Matplotlib dentro del espacio de gráficos."""
         self.contenedor_graficos.addWidget(canvas)
 
-        def _registrar_consulta(self, tipo, parametro):
+    def _registrar_consulta(self, tipo, parametro):
         """Guarda la tabla para exportar y anota la consulta en el historial."""
         if parametro.strip() == "":
             return
         self.ultima_tabla = archivos.tabla_de_consulta(RUTA_DATASET, tipo, parametro)
         archivos.registrar_historial(f"{tipo}: {parametro}", len(self.ultima_tabla[1]))
-
     def _clic_buscar(self):
         termino = self.input_busqueda.text()
         if callable(self.on_buscar):
