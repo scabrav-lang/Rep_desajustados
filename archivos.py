@@ -188,64 +188,14 @@ def exportar_csv_en_ruta(ruta, encabezado, filas):
     return ruta
 
 
-def tabla_de_consulta(ruta_dataset, tipo, parametro):
-    """Devuelve (encabezado, filas) de una consulta, lista para exportar.
-    tipo: "buscar", "estadisticas" o "agrupar"."""
-    encabezado, filas = cargar_dataset(ruta_dataset)
-    if not encabezado:
-        return [], []
-
-    if tipo == "buscar":
-        termino = parametro.lower().strip()
-        encontradas = []
-        for fila in filas:
-            for valor in fila:
-                if valor.lower().strip() == termino:
-                    encontradas.append(fila)
-                    break
-        return encabezado, encontradas
-
-    indice = -1
-    for i in range(len(encabezado)):
-        if encabezado[i] == parametro:
-            indice = i
-    if indice == -1:
-        return [], []
-
-    if tipo == "estadisticas":
-        numeros = []
-        for fila in filas:
-            if indice < len(fila):
-                try:
-                    numeros.append(float(fila[indice]))
-                except ValueError:
-                    continue
-        if len(numeros) == 0:
-            return [], []
-        promedio = sum(numeros) / len(numeros)
-        return ["estadistica", "valor"], [
-            ["registros", len(numeros)],
-            ["maximo", max(numeros)],
-            ["minimo", min(numeros)],
-            ["promedio", round(promedio, 2)],
-        ]
-
-    if tipo == "agrupar":
-        conteo = {}
-        for fila in filas:
-            valor = fila[indice].strip() if indice < len(fila) else ""
-            if valor == "":
-                valor = "(vacío)"
-            conteo[valor] = conteo.get(valor, 0) + 1
-
-        lista = []
-        for categoria in conteo:
-            lista.append((conteo[categoria], categoria))
-        lista.sort(reverse=True)
-
-        resultado = []
-        for cantidad, categoria in lista:
-            resultado.append([categoria, cantidad, f"{cantidad * 100 / len(filas):.1f}%"])
-        return [parametro, "cantidad", "porcentaje"], resultado
-
-    return [], []
+def leer_csv_como_texto(ruta):
+    """Devuelve un CSV guardado como texto, para mostrarlo en la interfaz."""
+    try:
+        with open(ruta, "r", encoding="utf-8", newline="") as archivo:
+            filas = list(csv.reader(archivo))
+    except OSError as error:
+        return f"No se pudo abrir '{ruta}': {error}"
+    if len(filas) == 0:
+        return "El archivo está vacío."
+    lineas = [" | ".join(fila) for fila in filas]
+    return "\n".join(lineas) + f"\n\nTotal: {len(filas) - 1} registros"
