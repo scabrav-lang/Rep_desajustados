@@ -3,6 +3,7 @@ import json
 import pandas as pd
 from matplotlib.figure import Figure
 
+
 def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
     total_registros = 0
     generos = set()
@@ -10,22 +11,22 @@ def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
     estados_academicos = set()
     edad_maxima = -1
     edad_minima = 999
-    
+
     try:
         with open(ruta_archivo, mode='r', encoding='utf-8') as archivo_csv:
-            lector = csv.DictReader(archivo_csv) 
-            
+            lector = csv.DictReader(archivo_csv)
+
             for fila in lector:
                 total_registros += 1
-                
-                # Extraer valores unicos 
+
+                # Extraer valores unicos
                 if 'Gender' in fila:
                     generos.add(fila['Gender'].strip())
                 if 'Housing_Status' in fila:
                     estados_vivienda.add(fila['Housing_Status'].strip())
                 if 'End_of_Semester_Status' in fila:
                     estados_academicos.add(fila['End_of_Semester_Status'].strip())
-                    
+
                 # Calcular maximos y minimos de edad
                 if 'Age' in fila and fila['Age'].isdigit():
                     edad = int(fila['Age'])
@@ -33,7 +34,7 @@ def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
                         edad_maxima = edad
                     if edad < edad_minima:
                         edad_minima = edad
-                        
+
         # Diccionario con los resultados
         resumen = {
             "Total_Estudiantes": total_registros,
@@ -42,52 +43,40 @@ def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
                 "Maxima": edad_maxima if edad_maxima != -1 else "N/A"
             },
             "Categorias_Unicas": {
-                "Generos": list(generos), 
+                "Generos": list(generos),
                 "Tipos_Vivienda": list(estados_vivienda),
                 "Estados_Academicos": list(estados_academicos)
             }
         }
-        
+
         # Guardar el archivo JSON
         with open(ruta_salida, mode='w', encoding='utf-8') as archivo_json:
-            json.dump(resumen, archivo_json, indent=4)
-            
+            json.dump(resumen, archivo_json, indent=4, ensure_ascii=False)
+
         print(f"\n[Éxito] Archivo '{ruta_salida}' generado correctamente.")
-        
+
     except FileNotFoundError:
         print(f"\nError: No se encontró el archivo '{ruta_archivo}'.")
-        
-        
+
+
 def cargar_datos_pandas(ruta_archivo):
     """Carga el dataset completo usando Pandas."""
     return pd.read_csv(ruta_archivo)
 
 
-def grafico_estado_por_vivienda(ruta_archivo):
-    """
-    Gráfico 1 (Barras): Compara el estado académico al final del semestre
-    según el tipo de vivienda. Devuelve un objeto Figure para PyQt5.
-    """
-    fig = Figure(figsize=(6, 4), dpi=100)
-    ax = fig.add_subplot(111)
-
-    try:
-        df = cargar_datos_pandas(ruta_archivo)
-        tabla = pd.crosstab(df['Housing_Status'], df['End_of_Semester_Status'])
-        tabla.plot(kind='bar', ax=ax, rot=0)
-
-# Agregar al final de analisis.py
+# ==========================================
+# CONSULTAS (Entrega 1)
+# ==========================================
 
 def buscar_en_dataset(ruta_archivo, termino):
-    """Busca un término en cualquier columna y devuelve un texto formateado."""
+    """Busca un término exacto (sin importar mayúsculas) en cualquier columna."""
     termino = termino.strip()
     if not termino:
         return "Por favor, escribe un término para buscar."
     try:
         df = cargar_datos_pandas(ruta_archivo)
-        # Busca coincidencias exactas o parciales sin importar mayúsculas
         mascara = df.astype(str).apply(
-            lambda col: col.str.lower() == termino.lower()
+            lambda col: col.str.lower().str.strip() == termino.lower()
         ).any(axis=1)
         resultados = df[mascara]
 
@@ -146,6 +135,73 @@ def agrupar_por_columna(ruta_archivo, nombre_columna):
         return "\n".join(lineas)
     except Exception as e:
         return f"Error al agrupar: {e}"
+
+
+def nombres_columnas(ruta_archivo):
+    """Devuelve la lista de nombres de columna del dataset (usando Pandas)."""
+    try:
+        return list(cargar_datos_pandas(ruta_archivo).columns)
+    except Exception:
+        return []
+
+
+def tabla_de_consulta(ruta_archivo, tipo, parametro):
+    """Devuelve (encabezado, filas) de una consulta, lista para exportar a CSV.
+    tipo: "buscar", "estadisticas" o "agrupar"."""
+    try:
+        df = cargar_datos_pandas(ruta_archivo)
+    except Exception:
+        return [], []
+
+    if tipo == "buscar":
+        termino = parametro.strip().lower()
+        mascara = df.astype(str).apply(
+            lambda col: col.str.lower().str.strip() == termino
+        ).any(axis=1)
+        resultado = df[mascara].fillna("")
+        return list(df.columns), resultado.values.tolist()
+
+    if parametro not in df.columns:
+        return [], []
+
+    if tipo == "estadisticas":
+        serie = pd.to_numeric(df[parametro], errors='coerce').dropna()
+        if serie.empty:
+            return [], []
+        return ["estadistica", "valor"], [
+            ["registros", len(serie)],
+            ["maximo", float(serie.max())],
+            ["minimo", float(serie.min())],
+            ["promedio", round(float(serie.mean()), 2)],
+        ]
+
+    if tipo == "agrupar":
+        conteo = df[parametro].fillna("(vacío)").value_counts()
+        total = len(df)
+        filas = []
+        for categoria, cantidad in conteo.items():
+            filas.append([categoria, int(cantidad), f"{cantidad * 100 / total:.1f}%"])
+        return [parametro, "cantidad", "porcentaje"], filas
+
+    return [], []
+
+
+# ==========================================
+# GRÁFICOS (Matplotlib)
+# ==========================================
+
+def grafico_estado_por_vivienda(ruta_archivo):
+    """
+    Gráfico 1 (Barras): Compara el estado académico al final del semestre
+    según el tipo de vivienda. Devuelve un objeto Figure para PyQt5.
+    """
+    fig = Figure(figsize=(6, 4), dpi=100)
+    ax = fig.add_subplot(111)
+
+    try:
+        df = cargar_datos_pandas(ruta_archivo)
+        tabla = pd.crosstab(df['Housing_Status'], df['End_of_Semester_Status'])
+        tabla.plot(kind='bar', ax=ax, rot=0)
 
         ax.set_title("Estado Académico según Tipo de Vivienda")
         ax.set_xlabel("Tipo de Vivienda (Housing Status)")
