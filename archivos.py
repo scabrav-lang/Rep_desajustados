@@ -134,3 +134,118 @@ def mostrar_historial():
 
     except FileNotFoundError:
         print("\nAún no hay historial registrado (el archivo historial.csv no existe).\n")
+
+RUTA_HISTORIAL = "historial.csv"
+RUTA_RESUMEN = "resumen.json"
+
+
+def leer_historial():
+    """Devuelve el historial como texto (para mostrarlo en la interfaz)."""
+    try:
+        with open(RUTA_HISTORIAL, "r", encoding="utf-8", newline="") as archivo:
+            filas = list(csv.reader(archivo))
+    except FileNotFoundError:
+        return "Aún no hay historial registrado."
+
+    lineas = []
+    for fila in filas:
+        if len(fila) >= 3:
+            lineas.append(f"[{fila[0]}] Consulta: '{fila[1]}' -> {fila[2]}")
+
+    if len(lineas) == 0:
+        return "El historial está vacío."
+    total = len(lineas)
+    return "=== HISTORIAL DE CONSULTAS ===\n" + "\n".join(lineas) + f"\n\nTotal de consultas: {total}"
+
+
+def leer_resumen():
+    """Devuelve el contenido de resumen.json como texto (para la interfaz)."""
+    try:
+        with open(RUTA_RESUMEN, "r", encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+    except FileNotFoundError:
+        return "Aún no existe resumen.json."
+    except json.JSONDecodeError:
+        return "resumen.json no es un JSON válido."
+    return "=== RESUMEN AUTOMÁTICO ===\n" + formatear_json(datos)
+
+
+def exportar_csv_en_ruta(ruta, encabezado, filas):
+    """Exporta una tabla a la ruta elegida por el usuario.
+    Devuelve la ruta guardada, o None si no había datos o falló."""
+    if len(filas) == 0:
+        return None
+    if not ruta.lower().endswith(".csv"):
+        ruta = ruta + ".csv"
+    try:
+        with open(ruta, "w", encoding="utf-8", newline="") as archivo:
+            escritor = csv.writer(archivo)
+            escritor.writerow(encabezado)
+            escritor.writerows(filas)
+    except OSError as error:
+        print(f"No se pudo guardar '{ruta}': {error}")
+        return None
+    return ruta
+
+
+def tabla_de_consulta(ruta_dataset, tipo, parametro):
+    """Devuelve (encabezado, filas) de una consulta, lista para exportar.
+    tipo: "buscar", "estadisticas" o "agrupar"."""
+    encabezado, filas = cargar_dataset(ruta_dataset)
+    if not encabezado:
+        return [], []
+
+    if tipo == "buscar":
+        termino = parametro.lower().strip()
+        encontradas = []
+        for fila in filas:
+            for valor in fila:
+                if valor.lower().strip() == termino:
+                    encontradas.append(fila)
+                    break
+        return encabezado, encontradas
+
+    indice = -1
+    for i in range(len(encabezado)):
+        if encabezado[i] == parametro:
+            indice = i
+    if indice == -1:
+        return [], []
+
+    if tipo == "estadisticas":
+        numeros = []
+        for fila in filas:
+            if indice < len(fila):
+                try:
+                    numeros.append(float(fila[indice]))
+                except ValueError:
+                    continue
+        if len(numeros) == 0:
+            return [], []
+        promedio = sum(numeros) / len(numeros)
+        return ["estadistica", "valor"], [
+            ["registros", len(numeros)],
+            ["maximo", max(numeros)],
+            ["minimo", min(numeros)],
+            ["promedio", round(promedio, 2)],
+        ]
+
+    if tipo == "agrupar":
+        conteo = {}
+        for fila in filas:
+            valor = fila[indice].strip() if indice < len(fila) else ""
+            if valor == "":
+                valor = "(vacío)"
+            conteo[valor] = conteo.get(valor, 0) + 1
+
+        lista = []
+        for categoria in conteo:
+            lista.append((conteo[categoria], categoria))
+        lista.sort(reverse=True)
+
+        resultado = []
+        for cantidad, categoria in lista:
+            resultado.append([categoria, cantidad, f"{cantidad * 100 / len(filas):.1f}%"])
+        return [parametro, "cantidad", "porcentaje"], resultado
+
+    return [], []
