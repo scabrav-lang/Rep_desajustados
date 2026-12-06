@@ -13,6 +13,10 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
+import analisis
+import archivos
+
+RUTA_DATASET = "estudiante_50.csv"  # O "estudiantes_completo.csv" cuando suban el completo
 
 class VentanaPrincipal(QMainWindow):
     def __init__(self, on_buscar=None, on_estadisticas=None, on_agrupar=None, on_exportar_csv=None, on_cargar_graficos=None):
@@ -71,6 +75,9 @@ class VentanaPrincipal(QMainWindow):
 
         self._crear_pestana_consultas()
         self._crear_pestana_graficos()
+
+        encabezado, _ = archivos.cargar_dataset(RUTA_DATASET)
+        self.cargar_columnas(encabezado)
 
     def _crear_pestana_consultas(self):
         pestana_consultas = QWidget()
