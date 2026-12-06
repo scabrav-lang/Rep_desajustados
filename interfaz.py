@@ -6,8 +6,8 @@ from PyQt5.QtWidgets import (
 )
 import analisis
 import archivos
-
-RUTA_DATASET = "estudiantes_50.csv"  # Cambiar a "estudiantes_completo.csv" cuando se suba el final
+from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg
+RUTA_DATASET = "estudiantes_completos.csv"
 
 
 class VentanaPrincipal(QMainWindow):
@@ -69,8 +69,7 @@ class VentanaPrincipal(QMainWindow):
         self._crear_pestana_graficos()
 
         # Cargar columnas del dataset en el selector desplegable
-        encabezado, _ = archivos.cargar_dataset(RUTA_DATASET)
-        self.cargar_columnas(encabezado)
+        self.cargar_columnas(analisis.nombres_columnas(RUTA_DATASET))
 
     def _crear_pestana_consultas(self):
         pestana_consultas = QWidget()
@@ -112,6 +111,9 @@ class VentanaPrincipal(QMainWindow):
         self.btn_resumen.clicked.connect(self._clic_ver_resumen)
         fila_archivos.addWidget(self.btn_historial)
         fila_archivos.addWidget(self.btn_resumen)
+        self.btn_abrir = QPushButton("Abrir resultado guardado")
+        self.btn_abrir.clicked.connect(self._clic_abrir_resultado)
+        fila_archivos.addWidget(self.btn_abrir)
         fila_archivos.addStretch()
         layout.addLayout(fila_archivos)
         
@@ -153,7 +155,7 @@ class VentanaPrincipal(QMainWindow):
         """Guarda la tabla para exportar y anota la consulta en el historial."""
         if parametro.strip() == "":
             return
-        self.ultima_tabla = archivos.tabla_de_consulta(RUTA_DATASET, tipo, parametro)
+        self.ultima_tabla = analisis.tabla_de_consulta(RUTA_DATASET, tipo, parametro)
         archivos.registrar_historial(f"{tipo}: {parametro}", len(self.ultima_tabla[1]))
     def _clic_buscar(self):
         termino = self.input_busqueda.text()
