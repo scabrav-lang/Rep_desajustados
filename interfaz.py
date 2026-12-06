@@ -34,7 +34,7 @@ class VentanaPrincipal(QMainWindow):
             "Julián Hernández, Sara Fontecha, Sofía Cabra"
         )
         self.resize(1050, 700)
-
+        self.ultima_tabla = ([], [])   # (encabezado, filas) de la última consulta
         self._construir_interfaz()
 
     def _construir_interfaz(self):
@@ -112,6 +112,17 @@ class VentanaPrincipal(QMainWindow):
         fila_analisis.addWidget(self.btn_agrupar)
         layout.addLayout(fila_analisis)
 
+                # Fila de historial y resumen
+        fila_archivos = QHBoxLayout()
+        self.btn_historial = QPushButton("Ver historial")
+        self.btn_historial.clicked.connect(self._clic_ver_historial)
+        self.btn_resumen = QPushButton("Ver resumen")
+        self.btn_resumen.clicked.connect(self._clic_ver_resumen)
+        fila_archivos.addWidget(self.btn_historial)
+        fila_archivos.addWidget(self.btn_resumen)
+        fila_archivos.addStretch()
+        layout.addLayout(fila_archivos)
+        
         # Área visual para mostrar salidas o resultados
         self.area_resultados = QTextEdit()
         self.area_resultados.setReadOnly(True)
@@ -146,6 +157,13 @@ class VentanaPrincipal(QMainWindow):
         """Agrega un widget/canvas de Matplotlib dentro del espacio de gráficos."""
         self.contenedor_graficos.addWidget(canvas)
 
+        def _registrar_consulta(self, tipo, parametro):
+        """Guarda la tabla para exportar y anota la consulta en el historial."""
+        if parametro.strip() == "":
+            return
+        self.ultima_tabla = archivos.tabla_de_consulta(RUTA_DATASET, tipo, parametro)
+        archivos.registrar_historial(f"{tipo}: {parametro}", len(self.ultima_tabla[1]))
+
     def _clic_buscar(self):
         termino = self.input_busqueda.text()
         if callable(self.on_buscar):
@@ -153,6 +171,7 @@ class VentanaPrincipal(QMainWindow):
             return
         resultado = analisis.buscar_en_dataset(RUTA_DATASET, termino)
         self.area_resultados.setPlainText(resultado)
+        self._registrar_consulta("buscar", termino)
 
     def _clic_estadisticas(self):
         columna = self.combo_columnas.currentText()
@@ -161,6 +180,7 @@ class VentanaPrincipal(QMainWindow):
             return
         resultado = analisis.estadisticas_columna(RUTA_DATASET, columna)
         self.area_resultados.setPlainText(resultado)
+        self._registrar_consulta("estadisticas", columna)
 
     def _clic_agrupar(self):
         columna = self.combo_columnas.currentText()
@@ -169,11 +189,33 @@ class VentanaPrincipal(QMainWindow):
             return
         resultado = analisis.agrupar_por_columna(RUTA_DATASET, columna)
         self.area_resultados.setPlainText(resultado)
+        self._registrar_consulta("agrupar", columna)
 
     def _clic_exportar_csv(self):
         if callable(self.on_exportar_csv):
             self.on_exportar_csv()
+            return
+        encabezado, filas = self.ultima_tabla
+        if len(filas) == 0:
+            QMessageBox.warning(self, "Sin resultados",
+                                "Primero realiza una consulta con resultados.")
+            return
+        ruta, _ = QFileDialog.getSaveFileName(
+            self, "Exportar resultados a CSV", "resultados.csv", "Archivos CSV (*.csv)")
+        if not ruta:
+            return
+        guardada = archivos.exportar_csv_en_ruta(ruta, encabezado, filas)
+        if guardada:
+            QMessageBox.information(self, "Exportación", f"Guardado en:\n{guardada}")
+        else:
+            QMessageBox.critical(self, "Error", "No se pudo guardar el archivo.")
 
+    def _clic_ver_historial(self):
+        self.area_resultados.setPlainText(archivos.leer_historial())
+
+    def _clic_ver_resumen(self):
+        analisis.generar_resumen_json(RUTA_DATASET)   # lo regenera para que esté actualizado
+        self.area_resultados.setPlainText(archivos.leer_resumen())
     def _clic_cargar_graficos(self):
         if callable(self.on_cargar_graficos):
             self.on_cargar_graficos()
