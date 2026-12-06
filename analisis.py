@@ -76,6 +76,77 @@ def grafico_estado_por_vivienda(ruta_archivo):
         tabla = pd.crosstab(df['Housing_Status'], df['End_of_Semester_Status'])
         tabla.plot(kind='bar', ax=ax, rot=0)
 
+# Agregar al final de analisis.py
+
+def buscar_en_dataset(ruta_archivo, termino):
+    """Busca un término en cualquier columna y devuelve un texto formateado."""
+    termino = termino.strip()
+    if not termino:
+        return "Por favor, escribe un término para buscar."
+    try:
+        df = cargar_datos_pandas(ruta_archivo)
+        # Busca coincidencias exactas o parciales sin importar mayúsculas
+        mascara = df.astype(str).apply(
+            lambda col: col.str.lower() == termino.lower()
+        ).any(axis=1)
+        resultados = df[mascara]
+
+        if resultados.empty:
+            return f"No se encontraron coincidencias para '{termino}'."
+
+        salida = f"Total de coincidencias para '{termino}': {len(resultados)}\n"
+        salida += "-" * 60 + "\n"
+        salida += resultados.to_string(index=False)
+        return salida
+    except Exception as e:
+        return f"Error al buscar: {e}"
+
+
+def estadisticas_columna(ruta_archivo, nombre_columna):
+    """Calcula máximo, mínimo y promedio de una columna numérica."""
+    if not nombre_columna:
+        return "Selecciona una columna primero."
+    try:
+        df = cargar_datos_pandas(ruta_archivo)
+        if nombre_columna not in df.columns:
+            return f"La columna '{nombre_columna}' no existe."
+
+        serie = pd.to_numeric(df[nombre_columna], errors='coerce').dropna()
+        if serie.empty:
+            return f"La columna '{nombre_columna}' no contiene valores numéricos."
+
+        return (
+            f"=== Estadísticas de '{nombre_columna}' ===\n"
+            f"• Registros válidos: {len(serie)}\n"
+            f"• Máximo: {serie.max():.2f}\n"
+            f"• Mínimo: {serie.min():.2f}\n"
+            f"• Promedio: {serie.mean():.2f}"
+        )
+    except Exception as e:
+        return f"Error al calcular estadísticas: {e}"
+
+
+def agrupar_por_columna(ruta_archivo, nombre_columna):
+    """Agrupa y cuenta registros por categoría en la columna seleccionada."""
+    if not nombre_columna:
+        return "Selecciona una columna primero."
+    try:
+        df = cargar_datos_pandas(ruta_archivo)
+        if nombre_columna not in df.columns:
+            return f"La columna '{nombre_columna}' no existe."
+
+        conteo = df[nombre_columna].fillna("(vacío)").value_counts()
+        total = len(df)
+
+        lineas = [f"=== Agrupación por '{nombre_columna}' (Total: {total}) ==="]
+        for categoria, cantidad in conteo.items():
+            porcentaje = (cantidad * 100) / total
+            lineas.append(f"• {categoria}: {cantidad} ({porcentaje:.1f}%)")
+        lineas.append(f"\nCategorías distintas: {len(conteo)}")
+        return "\n".join(lineas)
+    except Exception as e:
+        return f"Error al agrupar: {e}"
+
         ax.set_title("Estado Académico según Tipo de Vivienda")
         ax.set_xlabel("Tipo de Vivienda (Housing Status)")
         ax.set_ylabel("Cantidad de Estudiantes")
