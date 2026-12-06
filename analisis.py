@@ -9,6 +9,7 @@ def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
     generos = set()
     estados_vivienda = set()
     estados_academicos = set()
+    ids_estudiantes = set()
     edad_maxima = -1
     edad_minima = 999
 
@@ -26,6 +27,8 @@ def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
                     estados_vivienda.add(fila['Housing_Status'].strip())
                 if 'End_of_Semester_Status' in fila:
                     estados_academicos.add(fila['End_of_Semester_Status'].strip())
+                if 'Student_ID' in fila:
+                    ids_estudiantes.add(fila['Student_ID'].strip())
 
                 # Calcular maximos y minimos de edad
                 if 'Age' in fila and fila['Age'].isdigit():
@@ -37,7 +40,8 @@ def generar_resumen_json(ruta_archivo, ruta_salida="resumen.json"):
 
         # Diccionario con los resultados
         resumen = {
-            "Total_Estudiantes": total_registros,
+            "Total_Registros": total_registros,
+            "Total_Estudiantes": len(ids_estudiantes),
             "Edades": {
                 "Minima": edad_minima if edad_minima != 999 else "N/A",
                 "Maxima": edad_maxima if edad_maxima != -1 else "N/A"
