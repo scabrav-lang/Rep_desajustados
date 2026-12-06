@@ -12,11 +12,11 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
 import analisis
 import archivos
 
-RUTA_DATASET = "estudiante_50.csv"  # O "estudiantes_completo.csv" cuando suban el completo
+RUTA_DATASET = "estudiante_50.csv"  # Cambiar a "estudiantes_completo.csv" cuando se suba el final
+
 
 class VentanaPrincipal(QMainWindow):
     def __init__(self, on_buscar=None, on_estadisticas=None, on_agrupar=None, on_exportar_csv=None, on_cargar_graficos=None):
@@ -76,6 +76,7 @@ class VentanaPrincipal(QMainWindow):
         self._crear_pestana_consultas()
         self._crear_pestana_graficos()
 
+        # Cargar columnas del dataset en el selector desplegable
         encabezado, _ = archivos.cargar_dataset(RUTA_DATASET)
         self.cargar_columnas(encabezado)
 
@@ -146,16 +147,28 @@ class VentanaPrincipal(QMainWindow):
         self.contenedor_graficos.addWidget(canvas)
 
     def _clic_buscar(self):
+        termino = self.input_busqueda.text()
         if callable(self.on_buscar):
-            self.on_buscar(self.input_busqueda.text())
+            self.on_buscar(termino)
+            return
+        resultado = analisis.buscar_en_dataset(RUTA_DATASET, termino)
+        self.area_resultados.setPlainText(resultado)
 
     def _clic_estadisticas(self):
+        columna = self.combo_columnas.currentText()
         if callable(self.on_estadisticas):
-            self.on_estadisticas(self.combo_columnas.currentText())
+            self.on_estadisticas(columna)
+            return
+        resultado = analisis.estadisticas_columna(RUTA_DATASET, columna)
+        self.area_resultados.setPlainText(resultado)
 
     def _clic_agrupar(self):
+        columna = self.combo_columnas.currentText()
         if callable(self.on_agrupar):
-            self.on_agrupar(self.combo_columnas.currentText())
+            self.on_agrupar(columna)
+            return
+        resultado = analisis.agrupar_por_columna(RUTA_DATASET, columna)
+        self.area_resultados.setPlainText(resultado)
 
     def _clic_exportar_csv(self):
         if callable(self.on_exportar_csv):
